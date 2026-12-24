@@ -31,7 +31,21 @@ const Practice = z.object({
 });
 
 export const skills = Skills.parse([
-  { group: 'Machine learning and AI', items: ['Large language models', 'Computer vision', 'PyTorch', 'TensorFlow'] },
+  {
+    group: 'Machine learning and AI',
+    items: [
+      'Large language models',
+      'Computer vision',
+      'Federated learning',
+      'Federated unlearning',
+      'PyTorch',
+      'TensorFlow',
+    ],
+  },
+  {
+    group: 'Security and networks',
+    items: ['Post-quantum cryptography', 'Scyther', 'Open5GS', 'Wireshark'],
+  },
   { group: 'Data', items: ['Python', 'R', 'MySQL', 'Pandas', 'Microsoft Excel', 'Power BI'] },
   { group: 'Cloud and tools', items: ['AWS EC2', 'Oracle Database ML', 'RStudio', 'Linux'] },
 ]);
