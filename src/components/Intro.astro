@@ -1,0 +1,295 @@
+---
+import { Picture } from 'astro:assets';
+import { profile } from '../data/profile';
+import { portrait, portraitPath, widthsFor } from '../lib/images';
+import { portraitStrips } from '../lib/portrait-strips';
+
+// The portrait space is always reserved. Until a photo exists, a quiet frame with initials fills it.
+const photo = portrait;
+// The photo breaks into strips of its own colours at the edges (worked out at build time).
+const fx = photo && portraitPath ? await portraitStrips(portraitPath, 4 / 5, 0.5) : null;
+const initials = profile.name
+  .split(/\s+/)
+  .map((w) => w[0])
+  .join('')
+  .toUpperCase();
+---
+
+<section class="intro" aria-labelledby="intro-name">
+  <div class="container grid intro__inner">
+    <h1 class="intro__name" id="intro-name">{profile.name}</h1>
+
+    <div
+      class:list={['intro__portrait', fx && 'intro__portrait--strips']}
+      style={fx ? `--wall: ${fx.wall}; --shirt: ${fx.shirt}; --clip: ${fx.clip}` : undefined}
+    >
+      {
+        fx && (
+          <div class="strips" aria-hidden="true">
+            {fx.strips.map((st) => (
+              <span
+                class={`strip strip--${st.side}`}
+                style={`--at: ${st.at.toFixed(2)}%; --from: ${st.from.toFixed(2)}%; --len: ${st.length.toFixed(2)}%; --thick: ${st.thickness.toFixed(2)}%; --c: ${st.color}`}
+              />
+            ))}
+          </div>
+        )
+      }
+      {
+        photo ? (
+          <Picture
+            src={photo}
+            alt={`Portrait of ${profile.name}`}
+            formats={['avif', 'webp']}
+            widths={widthsFor(photo, [320, 480, 640, 800, 1000])}
+            sizes="(min-width: 64rem) min(400px, 30vw), 60vw"
+            loading="eager"
+            fetchpriority="high"
+          />
+        ) : (
+          <div class="intro__initials" aria-hidden="true">
+            {initials}
+          </div>
+        )
+      }
+    </div>
+
+    <div class="intro__text">
+      <p class="intro__statement">{profile.statement}</p>
+      <p class="intro__standfirst grey">{profile.standfirst}</p>
+    </div>
+
+    <ul class="intro__links" aria-label="Contact and profiles">
+      <li><a href={`mailto:${profile.email}`}>{profile.email}</a></li>
+      {profile.links.map((l) => <li><a href={l.url}>{l.label}</a></li>)}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .intro {
+    padding-top: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  /* Phones: name, portrait, text, links. */
+  .intro__inner {
+    grid-template-areas:
+      'name'
+      'portrait'
+      'text'
+      'links';
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--s-6);
+  }
+
+  .intro__name {
+    grid-area: name;
+    font-size: var(--text-name);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-name);
+    font-weight: var(--weight-medium);
+  }
+
+  .intro__portrait {
+    grid-area: portrait;
+    width: 60%;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--soft);
+  }
+
+  .intro__portrait :global(picture),
+  .intro__portrait :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .intro__portrait :global(img) {
+    object-fit: cover;
+    object-position: 50% 30%; /* Keeps the face in view. */
+  }
+
+  /*
+   * Strips: the photo's sides step in and out, and bands of its own colours run out of it,
+   * cream beside the wall and teal beside the T-shirt, fading as they go.
+   */
+  .intro {
+    overflow-x: clip;
+  }
+
+  .intro__portrait--strips {
+    position: relative;
+    overflow: visible;
+    background: none;
+    border-radius: 0;
+    justify-self: center;
+  }
+
+  .intro__portrait--strips :global(picture) {
+    position: relative;
+    z-index: 1;
+    clip-path: var(--clip);
+    /* The wall at the top fades into the page instead of ending in a line. */
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 9%);
+  }
+
+  /* A soft glow of the photo's two colours behind it, so it sits in the page. */
+  .intro__portrait--strips::before {
+    content: '';
+    position: absolute;
+    inset: -12% -22%;
+    z-index: 0;
+    background:
+      radial-gradient(ellipse 60% 45% at 50% 30%, color-mix(in srgb, var(--wall) 55%, transparent), transparent 70%),
+      radial-gradient(ellipse 70% 40% at 50% 85%, color-mix(in srgb, var(--shirt) 35%, transparent), transparent 70%);
+    filter: blur(18px);
+    pointer-events: none;
+  }
+
+  .strips {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .strip {
+    position: absolute;
+    display: block;
+    border-radius: 1px;
+  }
+
+  .strip--left,
+  .strip--right {
+    top: var(--at);
+    height: var(--thick);
+    width: var(--len);
+  }
+
+  .strip--left {
+    right: calc(100% - var(--from));
+    background: linear-gradient(to left, var(--c) 0%, var(--c) 30%, color-mix(in srgb, var(--c) 40%, transparent) 70%, transparent);
+  }
+
+  .strip--right {
+    left: calc(100% - var(--from));
+    background: linear-gradient(to right, var(--c) 0%, var(--c) 30%, color-mix(in srgb, var(--c) 40%, transparent) 70%, transparent);
+  }
+
+  .strip--top,
+  .strip--bottom {
+    left: var(--at);
+    width: var(--len);
+    height: var(--thick);
+    background: linear-gradient(to right, transparent, var(--c) 25%, var(--c) 70%, transparent);
+  }
+
+  .strip--top {
+    bottom: calc(100% + var(--from));
+  }
+
+  .strip--bottom {
+    top: calc(100% + var(--from));
+  }
+
+  /* On a dark page the light strips would glare, so they are quieter. */
+  :global(:root[data-theme='dark']) .strips,
+  :global(:root[data-theme='dark']) .intro__portrait--strips::before {
+    opacity: 0.7;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .strips,
+    :global(:root:not([data-theme='light'])) .intro__portrait--strips::before {
+      opacity: 0.7;
+    }
+  }
+
+  .intro__initials {
+    height: 100%;
+    display: grid;
+    place-items: center;
+    font-size: clamp(2.5rem, 7vw, 4.5rem);
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.04em;
+    color: var(--grey);
+  }
+
+  .intro__text {
+    grid-area: text;
+  }
+
+  .intro__statement {
+    font-size: var(--text-statement);
+    line-height: 1.35;
+    letter-spacing: -0.012em;
+    max-width: 36ch;
+    margin-bottom: var(--s-4);
+    text-wrap: pretty;
+  }
+
+  .intro__standfirst {
+    max-width: var(--measure);
+  }
+
+  .intro__links {
+    grid-area: links;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s-5);
+  }
+
+  .intro__links a {
+    display: inline-block;
+    padding-block: var(--s-2);
+  }
+
+  /* Desktop: text in 7 columns on the left, portrait in 4 columns on the right. */
+  @media (min-width: 64rem) {
+    .intro__inner {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-areas: none;
+      grid-template-rows: auto auto 1fr;
+      row-gap: 0;
+    }
+
+    .intro__name {
+      grid-area: 1 / 1 / 2 / 9;
+      margin-bottom: clamp(1.25rem, 2.5vw, 2rem);
+    }
+
+    .intro__text {
+      grid-area: 2 / 1 / 3 / 8;
+    }
+
+    .intro__links {
+      grid-area: 3 / 1 / 4 / 8;
+      align-self: end;
+      padding-top: var(--s-6);
+    }
+
+    .intro__portrait {
+      grid-area: 1 / 9 / 4 / 13;
+      width: 100%;
+      align-self: start;
+    }
+  }
+
+  /* One soft movement on first load, then never again in this visit. */
+  @keyframes settle {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+
+  .intro__inner {
+    animation: settle var(--calm) var(--ease) both;
+  }
+
+  :global(html.intro-seen) .intro__inner {
+    animation: none;
+  }
+</style>

@@ -1,0 +1,358 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { Picture, getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import WorkImage from '../../components/WorkImage.astro';
+import { allProjects as projects, type Project } from '../../data/projects';
+import { profile } from '../../data/profile';
+import { formatPeriod, formatYears } from '../../lib/dates';
+import { findImage, widthsFor } from '../../lib/images';
+import { url } from '../../lib/url';
+
+export const getStaticPaths = (() =>
+  projects.map((project, i) => ({
+    params: { slug: project.slug },
+    props: { project, next: projects[(i + 1) % projects.length] },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  project: Project;
+  next: Project;
+}
+
+const { project: p, next } = Astro.props;
+
+const sections = [
+  { heading: 'The problem', text: p.problem },
+  { heading: 'What I did', text: p.whatIDid },
+  { heading: 'The result', text: p.result },
+].filter((s): s is { heading: string; text: string } => !!s.text);
+
+const linkLabels = { notebook: 'Kaggle notebook', code: 'Code on GitHub', demo: 'Demo', report: 'Report' } as const;
+const links = (Object.keys(linkLabels) as Array<keyof typeof linkLabels>)
+  .filter((k) => p.links[k])
+  .map((k) => ({ label: linkLabels[k], href: p.links[k]! }));
+
+const gallery = p.gallery
+  .map((g) => ({ ...g, found: findImage(g.image) }))
+  .filter((g) => g.found);
+// The main link, shown as a button under the title: the notebook or code first.
+const primary = links[0];
+
+// A soft, blurred copy of the image tints the top of the page in its own colours.
+const found = findImage(p.image);
+const wash = found && !found.real ? await getImage({ src: found.src, width: 480, format: 'webp', quality: 50 }) : null;
+const pageStyle = [`--tint: ${p.cover.background}`, wash ? `--wash: url(${wash.src})` : ''].filter(Boolean).join('; ');
+
+const videoSrc = p.video ? (/^https?:/.test(p.video.src) ? p.video.src : url(p.video.src)) : undefined;
+---
+
+<Base title={`${p.title}: ${profile.name}`} description={p.summary} ogType="article">
+  <article class:list={['project', wash && 'project--wash']} style={pageStyle}>
+    <div class="project__wash" aria-hidden="true"></div>
+    <header class="container project__head">
+      <h1 class="project__title">{p.title}</h1>
+      <p class="project__summary">{p.summary}</p>
+      {p.period && <p class="grey project__year">{formatYears(p.period)}</p>}
+      {
+        primary && (
+          <p class="project__cta">
+            <a class="button" href={primary.href}>
+              {primary.label} <span aria-hidden="true">↗</span>
+            </a>
+          </p>
+        )
+      }
+    </header>
+
+    <div class="container project__image">
+      <WorkImage
+        name={p.image}
+        title={p.title}
+        cover={p.cover}
+        coverAlt={p.coverAlt}
+        realAlt={p.realAlt}
+        focus={p.focus}
+        ratio="16/9"
+        sizes="(min-width: 1408px) 1280px, calc(100vw - 2 * clamp(1.25rem, 5vw, 4rem))"
+        eager
+        transitionName={`work-${p.slug}`}
+      />
+    </div>
+
+    <div class="container grid project__body">
+      <div class="project__text">
+        {
+          sections.map((s) => (
+            <section class="project__section">
+              <h2 class="project__h2">{s.heading}</h2>
+              <p>{s.text}</p>
+            </section>
+          ))
+        }
+
+        {
+          videoSrc && p.video && (
+            <figure class="project__video">
+              <video controls preload="none" poster={p.video.poster} title={p.video.title} src={videoSrc} />
+              <figcaption class="grey">{p.video.title}</figcaption>
+            </figure>
+          )
+        }
+
+        {
+          gallery.map((g) => (
+            <figure class="project__figure">
+              <Picture
+                src={g.found!.src}
+                alt={g.alt}
+                formats={['avif', 'webp']}
+                widths={widthsFor(g.found!.src, [480, 720, 960, 1280])}
+                sizes="(min-width: 64rem) 740px, calc(100vw - 2.5rem)"
+                loading="lazy"
+              />
+              {g.caption && <figcaption class="grey">{g.caption}</figcaption>}
+            </figure>
+          ))
+        }
+      </div>
+
+      <aside class="project__side" aria-label="Project details">
+        <dl>
+          {
+            p.period && (
+              <div>
+                <dt class="grey">Dates</dt>
+                <dd>{formatPeriod(p.period)}</dd>
+              </div>
+            )
+          }
+          {
+            p.tools.length > 0 && (
+              <div>
+                <dt class="grey">Tools</dt>
+                <dd>
+                  <ul>
+                    {p.tools.map((t) => (
+                      <li>{t}</li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            )
+          }
+          {
+            links.length > 0 && (
+              <div>
+                <dt class="grey">Links</dt>
+                <dd>
+                  <ul>
+                    {links.map((l) => (
+                      <li>
+                        <a href={l.href}>{l.label}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            )
+          }
+        </dl>
+      </aside>
+    </div>
+
+    <nav class="container project__next" aria-label="Next project">
+      <a href={url(`/work/${next.slug}/`)}>
+        <span class="grey">Next project</span>
+        <span class="project__next-title">{next.title}</span>
+      </a>
+    </nav>
+  </article>
+</Base>
+
+<style>
+  /*
+   * The page takes on the colours of its picture: a tint of the card colour, and a heavily
+   * blurred copy of the picture, both fading into the page by the time the text starts.
+   */
+  .project {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .project__wash {
+    position: absolute;
+    z-index: -1;
+    inset: calc(-1 * var(--header-h)) 0 auto;
+    height: min(78rem, 150vh);
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--tint) 22%, var(--ground)) 0%,
+      color-mix(in srgb, var(--tint) 10%, var(--ground)) 55%,
+      var(--ground) 100%
+    );
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .project--wash .project__wash::before {
+    content: '';
+    position: absolute;
+    inset: -10%;
+    background: var(--wash) center / cover no-repeat;
+    filter: blur(70px) saturate(1.2);
+    opacity: 0.32;
+    mask-image: linear-gradient(to bottom, #000 0%, #000 35%, transparent 85%);
+  }
+
+  /* The picture itself sits in a soft glow of its own colour. */
+  .project__image :global(.frame) {
+    box-shadow:
+      0 30px 80px -30px color-mix(in srgb, var(--tint) 70%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--tint) 18%, transparent);
+  }
+
+  .project__cta {
+    margin-top: var(--s-5);
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 44px;
+    padding: var(--s-2) var(--s-5);
+    border-radius: 999px;
+    background: var(--tint);
+    color: #fff;
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+    transition: filter var(--quick) var(--ease);
+  }
+
+  .button:hover {
+    color: #fff;
+    filter: brightness(1.15);
+  }
+
+  .project__head {
+    padding-top: clamp(2rem, 6vw, 5rem);
+    padding-bottom: var(--s-7);
+  }
+
+  .project__title {
+    font-size: clamp(2.25rem, 1.2rem + 3.6vw, 4rem);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    max-width: 18ch;
+    margin-bottom: var(--s-5);
+  }
+
+  .project__summary {
+    font-size: var(--text-statement);
+    line-height: 1.35;
+    letter-spacing: -0.012em;
+    max-width: 36ch;
+  }
+
+  .project__year {
+    margin-top: var(--s-4);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .project__body {
+    padding-top: clamp(3rem, 7vw, 6rem);
+    row-gap: var(--s-7);
+  }
+
+  .project__text,
+  .project__side {
+    grid-column: 1 / -1;
+  }
+
+  .project__section {
+    max-width: var(--measure);
+  }
+
+  .project__section + .project__section {
+    margin-top: var(--s-7);
+  }
+
+  .project__h2 {
+    font-size: var(--text-project);
+    margin-bottom: var(--s-4);
+  }
+
+  .project__video,
+  .project__figure {
+    margin-top: var(--s-8);
+  }
+
+  .project__video video,
+  .project__figure :global(img) {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+    background: var(--soft);
+  }
+
+  figcaption {
+    margin-top: var(--s-3);
+    font-size: var(--text-small);
+  }
+
+  .project__side dl {
+    display: grid;
+    gap: var(--s-5);
+    padding-top: var(--s-5);
+    border-top: var(--hairline) solid var(--line);
+  }
+
+  .project__side dt {
+    font-size: var(--text-small);
+    margin-bottom: var(--s-1);
+  }
+
+  .project__side li + li {
+    margin-top: var(--s-1);
+  }
+
+  .project__next {
+    margin-top: var(--section);
+  }
+
+  .project__next a {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    padding-top: var(--s-6);
+    border-top: var(--hairline) solid var(--line);
+    text-decoration: none;
+  }
+
+  .project__next-title {
+    font-size: var(--text-h2);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-heading);
+    line-height: 1.15;
+  }
+
+  .project__next a:hover .project__next-title {
+    color: var(--claret);
+  }
+
+  @media (min-width: 64rem) {
+    .project__text {
+      grid-column: 1 / span 7;
+    }
+
+    .project__side {
+      grid-column: 9 / span 4;
+    }
+
+    .project__side dl {
+      position: sticky;
+      top: calc(var(--header-h) + var(--s-5));
+    }
+  }
+</style>

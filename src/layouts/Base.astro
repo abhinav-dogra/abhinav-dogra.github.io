@@ -1,0 +1,93 @@
+---
+import '@fontsource-variable/geist/wght.css';
+import '../styles/global.css';
+import geistLatin from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { profile } from '../data/profile';
+import { education } from '../data/about';
+import { url } from '../lib/url';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Adds Person structured data (main page only). */
+  personSchema?: boolean;
+  /** 'article' for project pages. */
+  ogType?: 'website' | 'article';
+}
+
+const { title, description, personSchema = false, ogType = 'website' } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const home = new URL(url('/'), Astro.site).href;
+const ogImage = new URL(url('/og.png'), Astro.site).href;
+
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: profile.name,
+  url: home,
+  email: `mailto:${profile.email}`,
+  jobTitle: profile.jobTitle,
+  description: profile.description,
+  image: ogImage,
+  sameAs: profile.links.map((l) => l.url),
+  alumniOf: education
+    .filter((e) => e.when !== 'Present')
+    .map((e) => ({ '@type': 'CollegeOrUniversity', name: e.school })),
+  affiliation: education
+    .filter((e) => e.when === 'Present')
+    .map((e) => ({ '@type': 'CollegeOrUniversity', name: e.school })),
+  knowsAbout: ['Artificial intelligence', 'Large language models', 'Data science', 'Machine unlearning'],
+};
+---
+
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="author" content={profile.name} />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <link rel="sitemap" href={url('/sitemap-index.xml')} />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={profile.name} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${profile.name}, set in white over a woven pattern of squares turning into a network`} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="preload" href={geistLatin} as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      (function () {
+        var root = document.documentElement;
+        root.classList.add('js');
+        try {
+          var t = localStorage.getItem('theme');
+          if (t === 'light' || t === 'dark') root.dataset.theme = t;
+          if (sessionStorage.getItem('intro-seen')) root.classList.add('intro-seen');
+          sessionStorage.setItem('intro-seen', '1');
+        } catch (e) {}
+      })();
+    </script>
+    {personSchema && <script type="application/ld+json" set:html={JSON.stringify(person)} />}
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

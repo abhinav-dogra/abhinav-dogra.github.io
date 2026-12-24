@@ -1,0 +1,345 @@
+---
+import { profile } from '../data/profile';
+import { url } from '../lib/url';
+
+/*
+ * Section links always point at the main page plus the section (base included),
+ * so they work from every page, and without JavaScript.
+ */
+const sections = [
+  { label: 'Work', id: 'work' },
+  { label: 'Experience', id: 'experience' },
+  { label: 'About', id: 'about' },
+  { label: 'Publications', id: 'publications' },
+  { label: 'Contact', id: 'contact' },
+];
+const links = sections.map((s) => ({ ...s, href: url(`/#${s.id}`) }));
+const path = Astro.url.pathname.replace(/\/$/, '');
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const isHome = path === base;
+const onProject = path.startsWith(`${base}/work/`);
+---
+
+<header class="header" data-header>
+  <div class="container header__inner">
+    <a class="header__name" href={url('/')} aria-current={isHome ? 'page' : undefined}>{profile.name}</a>
+
+    <nav class="header__nav" aria-label="Main">
+      <ul class="header__links">
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href} data-section-link={l.id} aria-current={onProject && l.id === 'work' ? 'true' : undefined}>
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <button class="theme" type="button" data-theme-toggle aria-label="Switch theme">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+          <path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"></path>
+        </svg>
+      </button>
+      <button class="header__menu-button" type="button" data-menu-open aria-haspopup="dialog">Menu</button>
+    </nav>
+  </div>
+
+  <dialog class="menu" data-menu aria-label="Menu">
+    <div class="container">
+      <div class="menu__top">
+        <a class="header__name" href={url('/')}>{profile.name}</a>
+        <button type="button" class="menu__close" data-menu-close>Close</button>
+      </div>
+      <ul class="menu__links">
+        {
+          links.map((l) => (
+            <li>
+              <a href={l.href} data-section-link={l.id}>
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </dialog>
+</header>
+
+<style>
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--ground);
+  }
+
+  .header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-5);
+    min-height: var(--header-h);
+  }
+
+  .header__name {
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+    padding-block: var(--s-2);
+  }
+
+  .header__nav {
+    display: flex;
+    align-items: center;
+    gap: var(--s-5);
+  }
+
+  .header__links {
+    display: flex;
+    gap: clamp(1.25rem, 2.4vw, 2.25rem);
+    font-size: var(--text-small);
+  }
+
+  .header__links a,
+  .menu__links a {
+    text-decoration: none;
+    padding-block: var(--s-2);
+  }
+
+  /* The section you are reading, or Work on a project page. */
+  .header__links a[aria-current],
+  .menu__links a[aria-current] {
+    color: var(--claret);
+  }
+
+  .theme,
+  .header__menu-button,
+  .menu__close {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-grid;
+    place-items: center;
+    color: var(--ink);
+    transition: color var(--quick) var(--ease);
+  }
+
+  .theme {
+    margin-right: -14px;
+  }
+
+  .theme:hover,
+  .header__menu-button:hover,
+  .menu__close:hover {
+    color: var(--claret);
+  }
+
+  .header__menu-button,
+  .menu__close {
+    font-size: var(--text-small);
+    margin-right: calc(-1 * var(--s-3));
+    padding-inline: var(--s-3);
+  }
+
+  .header__menu-button {
+    display: none;
+  }
+
+  /* ---------- Phones: a Menu button opens a full-screen list ---------- */
+  @media (max-width: 47.99rem) {
+    :global(html.js) .header__links {
+      display: none;
+    }
+
+    :global(html.js) .header__menu-button {
+      display: inline-grid;
+    }
+
+    .theme {
+      margin-right: 0;
+    }
+
+    /* Without JavaScript the links simply wrap under the name. */
+    :global(html:not(.js)) .header {
+      position: static;
+    }
+
+    :global(html:not(.js)) .header__inner {
+      flex-wrap: wrap;
+      padding-block: var(--s-3);
+    }
+
+    :global(html:not(.js)) .header__links {
+      flex-wrap: wrap;
+      gap: var(--s-1) var(--s-5);
+    }
+  }
+
+  .menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--ground);
+    color: var(--ink);
+  }
+
+  .menu::backdrop {
+    background: var(--ground);
+  }
+
+  .menu__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--header-h);
+  }
+
+  .menu__links {
+    padding-top: var(--s-7);
+    font-size: 2rem;
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-heading);
+    line-height: 1.2;
+  }
+
+  .menu__links li + li {
+    border-top: var(--hairline) solid var(--line);
+  }
+
+  .menu__links a {
+    display: block;
+    padding-block: var(--s-4);
+  }
+</style>
+
+<script>
+  const root = document.documentElement;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // ---------- Theme switch: localStorage only, no cookies. Default follows the system. ----------
+  const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const current = () => (root.dataset.theme as 'light' | 'dark' | undefined) ?? (dark.matches ? 'dark' : 'light');
+  const label = () => toggle?.setAttribute('aria-label', `Switch to ${current() === 'dark' ? 'light' : 'dark'} theme`);
+  label();
+  dark.addEventListener('change', label);
+  toggle?.addEventListener('click', () => {
+    const next = current() === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try {
+      localStorage.setItem('theme', next);
+    } catch {
+      /* Private mode: the choice lasts for this page only. */
+    }
+    label();
+  });
+
+  // ---------- Going to a section on this page ----------
+  /** Returns the section element when the link points at this page, else null. */
+  function sameDocumentTarget(a: HTMLAnchorElement): HTMLElement | null {
+    const target = new URL(a.href, location.href);
+    if (target.pathname.replace(/\/$/, '') !== location.pathname.replace(/\/$/, '') || !target.hash) return null;
+    return document.getElementById(decodeURIComponent(target.hash.slice(1)));
+  }
+
+  function goTo(section: HTMLElement, hash: string): void {
+    history.pushState(null, '', hash);
+    section.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'start' });
+    // Move keyboard focus to the section without a second jump.
+    section.setAttribute('tabindex', '-1');
+    section.focus({ preventScroll: true });
+  }
+
+  // ---------- Phone menu: close first, then go ----------
+  const menu = document.querySelector<HTMLDialogElement>('[data-menu]');
+  const openButton = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+  let leaving = false;
+  openButton?.addEventListener('click', () => menu?.showModal());
+  menu?.querySelector('[data-menu-close]')?.addEventListener('click', () => menu.close());
+  menu?.addEventListener('close', () => {
+    if (!leaving) openButton?.focus();
+    leaving = false;
+  });
+  menu?.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a');
+    if (!a) return;
+    const section = sameDocumentTarget(a);
+    leaving = true;
+    if (section) {
+      e.preventDefault();
+      menu.close();
+      goTo(section, new URL(a.href).hash);
+    } else {
+      menu.close(); // Let the browser follow the link to the main page.
+    }
+  });
+
+  // ---------- Mark the section being read ----------
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-section-link]')];
+  const ids = [...new Set(links.map((a) => a.dataset.sectionLink!))];
+  const sections = ids.map((id) => document.getElementById(id)).filter((s): s is HTMLElement => !!s);
+  if (sections.length) {
+    // After following a section link, that section stays marked until the visitor scrolls by hand.
+    // (A short section near the end can never reach the reading line by itself.)
+    const fromHash = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      return sections.some((s) => s.id === id) ? id : null;
+    };
+    let pinned: string | null = fromHash();
+    const unpin = () => {
+      pinned = null;
+    };
+    for (const type of ['wheel', 'touchmove', 'keydown', 'mousedown'] as const) {
+      addEventListener(type, unpin, { passive: true });
+    }
+    addEventListener('hashchange', () => {
+      pinned = fromHash();
+      queue();
+    });
+    document.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('[data-section-link]');
+      if (a && sameDocumentTarget(a)) {
+        // Wait until the click's own mousedown has been handled, then pin.
+        setTimeout(() => {
+          pinned = a.dataset.sectionLink ?? null;
+          queue();
+        });
+      }
+    });
+
+    const headingTop = (s: HTMLElement) => (s.querySelector('h2') ?? s).getBoundingClientRect().top;
+    const mark = () => {
+      let active: string | null = pinned;
+      if (!active) {
+        // The last section whose heading has passed the reading line wins.
+        const line = innerHeight * 0.35;
+        for (const s of sections) if (headingTop(s) <= line) active = s.id;
+        // At the very bottom, the last section is the current one.
+        if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) active = sections[sections.length - 1].id;
+      }
+      for (const a of links) {
+        if (a.dataset.sectionLink === active) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      }
+    };
+    let queued = false;
+    function queue() {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        mark();
+      });
+    }
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    mark();
+  }
+</script>

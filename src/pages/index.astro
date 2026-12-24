@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import Intro from '../components/Intro.astro';
+import SelectedWork from '../components/SelectedWork.astro';
+import MoreProjects from '../components/MoreProjects.astro';
+import Experience from '../components/Experience.astro';
+import About from '../components/About.astro';
+import Publications from '../components/Publications.astro';
+import Contact from '../components/Contact.astro';
+import { profile } from '../data/profile';
+---
+
+<Base title={`${profile.name}: AI and data tools`} description={profile.description} personSchema>
+  <Intro />
+  <SelectedWork />
+  <MoreProjects />
+  <Experience />
+  <About />
+  <Publications />
+  <Contact />
+</Base>

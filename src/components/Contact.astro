@@ -1,0 +1,210 @@
+---
+import { existsSync } from 'node:fs';
+import { Picture } from 'astro:assets';
+import { profile } from '../data/profile';
+import { contact } from '../data/contact';
+import { findImage, widthsFor } from '../lib/images';
+import { url } from '../lib/url';
+
+const found = findImage(contact.image);
+// A CV link appears only when the public CV file exists.
+const hasCv = existsSync('public/abhinav-dogra-cv.pdf');
+---
+
+<section class="section" id="contact" aria-labelledby="contact-title">
+  <div class:list={['contact', found && 'contact--image']}>
+    {
+      found && (
+        <div class="contact__image" aria-hidden="true">
+          <Picture
+            src={found.src}
+            alt=""
+            formats={['avif', 'webp']}
+            widths={widthsFor(found.src, [720, 1280, 1920, 2560])}
+            sizes="100vw"
+            loading="lazy"
+          />
+        </div>
+      )
+    }
+    <div class="container grid contact__inner">
+      <div class="contact__main">
+        <h2 class="contact__heading" id="contact-title">{contact.heading}</h2>
+        <p class="contact__email">
+          <a href={`mailto:${profile.email}`}>{profile.email}</a>
+          <button type="button" class="contact__copy" data-copy={profile.email} hidden>Copy</button>
+          <span class="visually-hidden" aria-live="polite" data-copy-status></span>
+        </p>
+        <ul class="contact__links">
+          {profile.links.map((l) => <li><a href={l.url}>{l.label}</a></li>)}
+          {hasCv && <li><a href={url('/abhinav-dogra-cv.pdf')}>Download CV</a></li>}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* The soft block starts the section, so land with its top just under the header. */
+  #contact {
+    scroll-margin-top: calc(var(--header-h) - var(--section));
+  }
+
+  .contact {
+    background: var(--soft);
+    padding-block: clamp(4rem, 10vw, 8rem);
+  }
+
+  .contact__inner {
+    row-gap: var(--s-7);
+    align-items: center;
+  }
+
+  .contact__main {
+    grid-column: 1 / -1;
+  }
+
+  .contact__heading {
+    font-size: var(--text-h2);
+    margin-bottom: var(--s-5);
+  }
+
+  .contact__email {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-2) var(--s-5);
+    font-size: clamp(1.5rem, 1rem + 2.6vw, 3.25rem);
+    font-weight: var(--weight-medium);
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+  }
+
+  .contact__email a {
+    overflow-wrap: anywhere;
+    text-decoration-color: var(--grey);
+  }
+
+  .contact__copy {
+    font-size: var(--text-small);
+    font-weight: var(--weight-regular);
+    letter-spacing: 0;
+    min-height: 44px;
+    padding-inline: var(--s-3);
+    margin-left: calc(-1 * var(--s-3));
+    color: var(--grey);
+    transition: color var(--quick) var(--ease);
+  }
+
+  .contact__copy:hover {
+    color: var(--claret);
+  }
+
+  .contact__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--s-5);
+    margin-top: var(--s-6);
+  }
+
+  .contact__links a {
+    display: inline-block;
+    padding-block: var(--s-2);
+  }
+
+  @media (min-width: 64rem) {
+    .contact__main {
+      grid-column: 1 / span 8;
+    }
+  }
+
+  /*
+   * With the picture: it fills the block behind the text, faded into its own claret,
+   * with a wash on the left where the words sit. Same in both themes.
+   */
+  .contact--image {
+    --contact-bg: #5a1c21;
+    --contact-ink: #fbf3f2;
+    --contact-quiet: #e8cfcf;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--contact-bg);
+    color: var(--contact-ink);
+  }
+
+  .contact__image {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  .contact__image :global(picture),
+  .contact__image :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .contact__image :global(img) {
+    object-fit: cover;
+    object-position: 60% 50%;
+    opacity: 0.55;
+  }
+
+  .contact__image::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to right,
+      var(--contact-bg) 0%,
+      color-mix(in srgb, var(--contact-bg) 75%, transparent) 40%,
+      color-mix(in srgb, var(--contact-bg) 20%, transparent) 100%
+    );
+  }
+
+  .contact--image .contact__email a {
+    text-decoration-color: color-mix(in srgb, var(--contact-ink) 45%, transparent);
+  }
+
+  .contact--image .contact__links a {
+    text-decoration-color: color-mix(in srgb, var(--contact-ink) 35%, transparent);
+  }
+
+  .contact--image a:hover,
+  .contact--image .contact__copy:hover {
+    color: var(--contact-ink);
+    text-decoration-color: var(--contact-ink);
+  }
+
+  .contact--image .contact__copy {
+    color: var(--contact-quiet);
+  }
+
+  .contact--image :focus-visible {
+    outline-color: var(--contact-ink);
+  }
+</style>
+
+<script>
+  // The Copy button appears only when the clipboard can be used.
+  const button = document.querySelector<HTMLButtonElement>('[data-copy]');
+  const status = document.querySelector<HTMLElement>('[data-copy-status]');
+  if (button && navigator.clipboard) {
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy ?? '');
+        button.textContent = 'Copied';
+        if (status) status.textContent = 'Email address copied.';
+        setTimeout(() => {
+          button.textContent = 'Copy';
+          if (status) status.textContent = '';
+        }, 2000);
+      } catch {
+        button.hidden = true;
+      }
+    });
+  }
+</script>

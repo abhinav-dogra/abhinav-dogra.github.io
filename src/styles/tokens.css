@@ -1,0 +1,86 @@
+/*
+ * Design tokens. Every colour, size and space on the site comes from this file.
+ *
+ * Contrast (WCAG): grey on ground 6.1:1, grey on soft 5.6:1, claret on ground 9.1:1.
+ * Dark: grey on ground 8.0:1, grey on soft 7.4:1, claret on ground 7.7:1.
+ */
+
+:root {
+  --ground: #ffffff;
+  --soft: #f3f4f6;
+  --ink: #14171c;
+  --grey: #5b626e;
+  --line: #e1e4e9;
+  --claret: #8a1c3b;
+
+  /* Type */
+  --font: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --text-name: clamp(2.75rem, 6vw, 5.5rem);
+  --text-statement: clamp(1.3125rem, 0.95rem + 1.1vw, 1.875rem);
+  --text-h2: 2rem;
+  --text-project: 1.75rem;
+  --text-body: 1.125rem;
+  --text-small: 0.9375rem;
+  --leading-body: 1.6;
+  --leading-tight: 1;
+  --tracking-name: -0.045em;
+  --tracking-heading: -0.02em;
+  --measure: 65ch;
+
+  /* Grid */
+  --max: 1280px;
+  --margin: clamp(1.25rem, 5vw, 4rem);
+  --gap: clamp(1rem, 2vw, 2rem);
+  --section: 6rem; /* 96px on phones */
+  --header-h: 5.5rem;
+
+  /* Space */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 5rem;
+
+  /* Shape and motion */
+  --radius: 4px;
+  --hairline: 1px;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --quick: 200ms;
+  --calm: 400ms;
+
+  color-scheme: light;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --section: 10rem; /* 160px on desktop */
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --ground: #0f1114;
+    --soft: #181b20;
+    --ink: #f1f2f4;
+    --grey: #a3aab6;
+    --line: #2a2f37;
+    --claret: #e88aa3;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --ground: #0f1114;
+  --soft: #181b20;
+  --ink: #f1f2f4;
+  --grey: #a3aab6;
+  --line: #2a2f37;
+  --claret: #e88aa3;
+  color-scheme: dark;
+}

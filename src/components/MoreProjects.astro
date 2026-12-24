@@ -1,0 +1,43 @@
+---
+import WorkCard from './WorkCard.astro';
+import { more } from '../data/more';
+
+// Smaller projects as cards, two to a row on wider screens. Each opens its own page.
+const items = more.filter((m) => m.show);
+---
+
+<section class="section" id="more" aria-labelledby="more-title">
+  <div class="container">
+    <h2 class="section-title" id="more-title">More projects</h2>
+    <ul class="grid more">
+      {
+        items.map((p) => (
+          <li class="more__item">
+            <WorkCard
+              project={p}
+              ratio="3/2"
+              sizes="(min-width: 1408px) 630px, (min-width: 48rem) 48vw, calc(100vw - 2.5rem)"
+              small
+            />
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .more {
+    row-gap: var(--gap);
+  }
+
+  .more__item {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 48rem) {
+    .more__item {
+      grid-column: span 6;
+    }
+  }
+</style>

@@ -1,0 +1,66 @@
+---
+import WorkCard from './WorkCard.astro';
+import { projects } from '../data/projects';
+
+/*
+ * Repeating pattern of four: wide, then a 7 + 5 pair with offset tops, then wide.
+ * Any number of projects works; the pattern simply repeats.
+ */
+// Shorter frames than the pictures themselves (16:9): the subject sits in the middle, so a light crop keeps it.
+const layout = [
+  { cls: 'wide', ratio: '21/9', wide: true, sizes: '(min-width: 1408px) 1280px, calc(100vw - 2 * clamp(1.25rem, 5vw, 4rem))' },
+  { cls: 'seven', ratio: '16/10', wide: false, sizes: '(min-width: 1408px) 740px, (min-width: 48rem) 58vw, calc(100vw - 2.5rem)' },
+  { cls: 'five', ratio: '16/10', wide: false, sizes: '(min-width: 1408px) 520px, (min-width: 48rem) 40vw, calc(100vw - 2.5rem)' },
+  { cls: 'wide', ratio: '21/9', wide: true, sizes: '(min-width: 1408px) 1280px, calc(100vw - 2 * clamp(1.25rem, 5vw, 4rem))' },
+] as const;
+---
+
+<section class="section works-section" id="work" aria-labelledby="work-title">
+  <div class="container">
+    <!-- Read by screen readers. Hidden on screen so the first image shows on a laptop without scrolling. -->
+    <h2 class="visually-hidden" id="work-title">Selected work</h2>
+    <div class="grid works">
+      {
+        projects.map((project, i) => {
+          const l = layout[i % layout.length];
+          return (
+            <div class:list={['works__item', `works__item--${l.cls}`]}>
+              <WorkCard project={project} ratio={l.ratio} sizes={l.sizes} eager={i === 0} wide={l.wide} />
+            </div>
+          );
+        })
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  /* A shorter gap after the introduction, so the first project image is visible on a laptop. */
+  .works-section {
+    padding-top: clamp(4rem, 7vw, 6rem);
+    scroll-margin-top: calc(var(--header-h) + var(--s-6) - clamp(4rem, 7vw, 6rem));
+  }
+
+  .works {
+    row-gap: var(--s-6);
+  }
+
+  .works__item {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 48rem) {
+    .works {
+      row-gap: var(--s-8);
+    }
+
+    .works__item--seven {
+      grid-column: 1 / span 7;
+    }
+
+    .works__item--five {
+      grid-column: 8 / span 5;
+      margin-top: 3rem; /* Offset tops, for rhythm. */
+    }
+  }
+</style>

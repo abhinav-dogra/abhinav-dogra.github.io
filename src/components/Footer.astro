@@ -1,0 +1,31 @@
+---
+import { profile } from '../data/profile';
+import { usesIllustrations } from '../lib/images';
+
+const year = new Date().getFullYear();
+const illustrated = usesIllustrations();
+---
+
+<footer class="footer">
+  <div class="container footer__inner">
+    <p>© {profile.name} {year}</p>
+    {illustrated && <p>Project cover images are illustrations.</p>}
+  </div>
+</footer>
+
+<style>
+  .footer {
+    margin-top: var(--section);
+  }
+
+  .footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-6);
+    padding-block: var(--s-6);
+    border-top: var(--hairline) solid var(--line);
+    color: var(--grey);
+    font-size: var(--text-small);
+  }
+</style>

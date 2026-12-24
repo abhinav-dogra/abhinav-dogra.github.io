@@ -1,0 +1,193 @@
+---
+import { Picture } from 'astro:assets';
+import { findImage, widthsFor } from '../lib/images';
+
+/*
+ * A project image inside a frame of fixed proportion, so nothing jumps while loading.
+ *  - real screenshot or figure: sits inside a soft frame with room around it
+ *  - illustration: fills the frame
+ *  - nothing yet: a flat cover with the title set large
+ *
+ * With `faded`, the illustration is softened into the cover colour and anything passed
+ * as children (the card's title and summary) sits on top of it.
+ */
+interface Props {
+  name: string;
+  title: string;
+  cover: { background: string; text: string };
+  /** Alt text for an illustration. */
+  coverAlt?: string;
+  /** Alt text for a real screenshot or figure. */
+  realAlt?: string;
+  ratio: '16/9' | '4/3' | '3/2' | '21/9' | '16/10';
+  /** The `sizes` attribute: how wide the image is shown at each screen width. */
+  sizes: string;
+  eager?: boolean;
+  /** Shared name so the image can move smoothly onto the project page. */
+  transitionName?: string;
+  /** CSS object-position of the main subject, so cropping never cuts it out. */
+  focus?: string;
+  /** Soften the image and lay the children over it. */
+  faded?: boolean;
+}
+
+const {
+  name,
+  title,
+  cover,
+  coverAlt,
+  realAlt,
+  ratio,
+  sizes,
+  eager = false,
+  transitionName,
+  focus = '50% 50%',
+  faded = false,
+} = Astro.props;
+const found = findImage(name);
+const widths = found ? widthsFor(found.src, [480, 720, 960, 1280, 1600, 2000, 2560]) : [];
+const alt = found?.real ? (realAlt ?? `${title}: screenshot`) : (coverAlt ?? '');
+const style = [
+  `--ratio: ${ratio}`,
+  `--focus: ${focus}`,
+  `--cover-bg: ${cover.background}`,
+  `--cover-text: ${cover.text}`,
+  transitionName ? `view-transition-name: ${transitionName}` : '',
+]
+  .filter(Boolean)
+  .join('; ');
+---
+
+<div class:list={['frame', found?.real && 'frame--real', faded && 'frame--faded']} style={style}>
+  {
+    found ? (
+      <Picture
+        class="frame__media"
+        src={found.src}
+        alt={alt}
+        formats={['avif', 'webp']}
+        widths={widths}
+        sizes={sizes}
+        loading={eager ? 'eager' : 'lazy'}
+        fetchpriority={eager ? 'high' : 'auto'}
+        decoding="async"
+      />
+    ) : (
+      <div class="frame__media cover" aria-hidden="true">
+        {!faded && <span class="cover__title">{title.replace(/-/g, '\u2011')}</span>}
+      </div>
+    )
+  }
+  {
+    faded && (
+      <div class="frame__overlay">
+        <slot />
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--soft);
+    container-type: inline-size;
+    aspect-ratio: var(--ratio);
+  }
+
+  .frame :global(picture),
+  .frame :global(img),
+  .frame__media {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .frame :global(img) {
+    object-fit: cover;
+    object-position: var(--focus, 50% 50%);
+  }
+
+  .frame__media,
+  .frame :global(picture) {
+    transition:
+      transform var(--calm) var(--ease),
+      opacity var(--calm) var(--ease);
+    transform-origin: 50% 50%;
+  }
+
+  /* A real screenshot keeps its whole picture, with soft space around it. */
+  .frame--real :global(picture) {
+    padding: clamp(1rem, 6cqi, 4rem);
+  }
+
+  .frame--real :global(img) {
+    object-fit: contain;
+    border-radius: var(--radius);
+  }
+
+  .cover {
+    display: flex;
+    align-items: flex-end;
+    padding: clamp(1.25rem, 5cqi, 3.5rem);
+    background: var(--cover-bg);
+    color: var(--cover-text);
+  }
+
+  .cover__title {
+    font-size: clamp(1.75rem, 7.2cqi, 6rem);
+    font-weight: var(--weight-medium);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    max-width: 14ch;
+    text-wrap: balance;
+  }
+
+  /*
+   * Faded: the picture sinks a little into its own ground colour, and a wash rises from the
+   * bottom left, where the text sits, so the words read first and the picture second.
+   * Phones get a taller frame, so the text has room over the picture.
+   */
+  .frame--faded {
+    background: var(--cover-bg);
+    color: var(--cover-text);
+    aspect-ratio: 4 / 3;
+  }
+
+  @media (min-width: 48rem) {
+    .frame--faded {
+      aspect-ratio: var(--ratio);
+    }
+  }
+
+  .frame--faded :global(picture) {
+    opacity: 0.62;
+  }
+
+  .frame--faded::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        to top,
+        var(--cover-bg) 0%,
+        color-mix(in srgb, var(--cover-bg) 80%, transparent) 28%,
+        transparent 62%
+      ),
+      linear-gradient(to right, color-mix(in srgb, var(--cover-bg) 55%, transparent) 0%, transparent 55%);
+  }
+
+  .frame__overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: clamp(1.25rem, 4.5cqi, 3rem);
+  }
+</style>

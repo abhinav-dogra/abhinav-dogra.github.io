@@ -1,0 +1,125 @@
+---
+import WorkImage from './WorkImage.astro';
+import type { Project } from '../data/projects';
+import { formatYears } from '../lib/dates';
+import { url } from '../lib/url';
+
+interface Props {
+  project: Project;
+  ratio: '16/9' | '4/3' | '3/2' | '21/9' | '16/10';
+  sizes: string;
+  eager?: boolean;
+  /** Heading level inside the section. */
+  as?: 'h3' | 'h2';
+  /** Wide cards set the title larger. */
+  wide?: boolean;
+  /** Small cards (More projects) set the title smaller. */
+  small?: boolean;
+}
+
+const { project: p, ratio, sizes, eager = false, as: Heading = 'h3', wide = false, small = false } = Astro.props;
+const titleId = `work-${p.slug}-title`;
+---
+
+<a class:list={['work', wide && 'work--wide', small && 'work--small']} href={url(`/work/${p.slug}/`)} aria-labelledby={titleId}>
+  <WorkImage
+    name={p.image}
+    title={p.title}
+    cover={p.cover}
+    coverAlt={p.coverAlt}
+    realAlt={p.realAlt}
+    ratio={ratio}
+    sizes={sizes}
+    eager={eager}
+    transitionName={`work-${p.slug}`}
+    focus={p.focus}
+    faded
+  >
+    <div class="work__meta">
+      {p.period && <p class="work__year">{formatYears(p.period)}</p>}
+      <Heading class="work__title" id={titleId}><span>{p.title}</span></Heading>
+      <p class="work__summary">{p.summary}</p>
+    </div>
+  </WorkImage>
+</a>
+
+<style>
+  .work {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .work:hover {
+    color: inherit;
+  }
+
+  .work__meta {
+    max-width: 34rem;
+    text-shadow: 0 1px 12px color-mix(in srgb, var(--cover-bg) 70%, transparent);
+  }
+
+  .work__year {
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    opacity: 0.8;
+    margin-bottom: var(--s-2);
+  }
+
+  .work__title {
+    font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    margin-bottom: var(--s-3);
+  }
+
+  .work--wide .work__meta {
+    max-width: 40rem;
+  }
+
+  .work--wide .work__title {
+    font-size: clamp(1.75rem, 1.1rem + 2.4vw, 3.25rem);
+  }
+
+  .work--small .work__title {
+    font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.75rem);
+    margin-bottom: var(--s-2);
+  }
+
+  .work--small .work__summary {
+    font-size: 1rem;
+  }
+
+  .work__summary {
+    font-size: clamp(1rem, 0.95rem + 0.25vw, 1.1875rem);
+    line-height: 1.45;
+    opacity: 0.9;
+  }
+
+  /* The underline draws in from the left on hover and focus. */
+  .work__title span {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 2px;
+    padding-bottom: 0.06em;
+    transition: background-size var(--calm) var(--ease);
+  }
+
+  .work:hover .work__title span,
+  .work:focus-visible .work__title span {
+    background-size: 100% 2px;
+  }
+
+  /* On hover the picture comes forward a little. */
+  .work:hover :global(.frame picture),
+  .work:focus-visible :global(.frame picture) {
+    transform: scale(1.03);
+    opacity: 0.8;
+  }
+
+  .work:focus-visible {
+    outline-offset: 6px;
+  }
+</style>

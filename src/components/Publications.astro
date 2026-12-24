@@ -1,0 +1,74 @@
+---
+import { publications } from '../data/publications';
+
+/* The list appears by itself as soon as src/data/publications.yaml has an entry. */
+const statusLabel = { published: '', accepted: 'Accepted', preprint: 'Preprint' } as const;
+---
+
+<section class="section" id="publications" aria-labelledby="publications-title">
+  <div class="container">
+    <h2 class="section-title" id="publications-title">Publications</h2>
+    {
+      publications.length === 0 ? (
+        <p class="grey">Publications will be listed here.</p>
+      ) : (
+        <ol class="pubs">
+          {publications.map((p) => (
+            <li class="grid pub">
+              <p class="pub__year grey">{p.year}</p>
+              <div class="pub__body">
+                <h3 class="pub__title">{p.title}</h3>
+                <p class="grey">{p.authors.join(', ')}</p>
+                <p class="grey">
+                  {p.venue}
+                  {statusLabel[p.status] && `. ${statusLabel[p.status]}`}
+                </p>
+                {(p.doi || p.pdf || p.code) && (
+                  <p class="pub__links">
+                    {p.doi && <a href={`https://doi.org/${p.doi}`}>DOI</a>}
+                    {p.pdf && <a href={p.pdf}>PDF</a>}
+                    {p.code && <a href={p.code}>Code</a>}
+                  </p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .pub {
+    padding-block: var(--s-5);
+    border-top: var(--hairline) solid var(--line);
+  }
+
+  .pub__year,
+  .pub__body {
+    grid-column: 1 / -1;
+  }
+
+  .pub__title {
+    font-size: 1.25rem;
+    line-height: 1.35;
+    margin-bottom: var(--s-2);
+  }
+
+  .pub__links {
+    display: flex;
+    gap: var(--s-5);
+    margin-top: var(--s-2);
+  }
+
+  @media (min-width: 64rem) {
+    .pub__year {
+      grid-column: 1 / span 3;
+    }
+
+    .pub__body {
+      grid-column: 4 / span 8;
+    }
+  }
+</style>

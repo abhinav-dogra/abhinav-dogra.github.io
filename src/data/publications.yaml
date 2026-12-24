@@ -1,0 +1,15 @@
+# Publications, newest first. The list appears on the site as soon as this file
+# has an entry. Leave it as [] until the first paper is public.
+#
+# Fields (title, authors, venue, year and status are required):
+#
+# - title: "Paper title"
+#   authors: ["Abhinav Dogra", "Co-author"]
+#   venue: "Conference or journal"
+#   year: 2027
+#   status: published      # published | accepted | preprint
+#   doi: "10.xxxx/xxxxx"   # optional
+#   pdf: "https://..."     # optional
+#   code: "https://..."    # optional
+
+[]
